@@ -1,0 +1,167 @@
+---
+title: "Practical Day 4"
+author: "Patrick Tesha(TSHPAT016)"
+execute: 
+  warning: false
+  message: false
+---
+
+## Question 1
+
+```{r}
+#| echo: false
+library(tidyverse)
+library(nycflights13)
+glimpse(flights)
+```
+
+## Part Two:
+
+```{r}
+#| echo: false
+flights %>%
+  filter(month==1) %>%    #Filtering January flights only
+  group_by(carrier) %>%   #Grouping airlines by their codes
+  summarise(
+    mean_distance = mean(distance, na.rm = TRUE),
+    sd_distance = sd(distance, na.rm = TRUE), 
+    .groups = "drop") %>%
+  arrange(mean_distance)
+```
+
+## Part Three:
+
+Carriers with standard deviation of 0 is because they have identical distances between destinations and flight carriers with NA is because they have less than 2 flights.
+
+## Part Four:
+
+```{r carrier-delays, tbl.pos="h!", out.extra='style="width:100%;"'}
+#| echo: false
+# Constructing a data frame with average departure delay for each carrier
+flights %>%
+  group_by(carrier, month) %>%
+  summarise(avg_dep_delay = mean(dep_delay, na.rm = TRUE), .groups = "drop") %>%
+  pivot_wider(
+    names_from = carrier,      # Carriers become column headers
+    values_from = avg_dep_delay # Fill with average departure delays
+  )
+```
+
+## Part Five:
+
+```{r}
+#| echo: false
+# ========================================
+# 5. Proportion: Delayed departure but on-time arrival
+# ========================================
+
+flights %>%
+  filter(dep_delay > 0, arr_delay <= 0) %>%
+   nrow() / nrow(flights)
+```
+
+## Part Six:
+
+```{r}
+#| echo: false
+#============Part 6.1===============
+
+#Identify routes flown by more than 1 airline
+
+multi_routes <- flights %>%
+  group_by(origin, dest) %>%
+  summarise(n_carriers = n_distinct(carrier), .groups = "drop") %>%
+  filter(n_carriers > 1)
+print("Routes with multiple airlines:")
+multi_routes
+```
+
+```{r}
+#| echo: false
+
+#============Part 6.2===============
+
+#Average arrival delay per airline per route + airline names
+
+route_airlines <- flights %>%
+  inner_join(multi_routes, by = c("origin", "dest")) %>%
+  group_by(origin, dest, carrier) %>%
+  summarise(avg_arr_delay = mean(arr_delay, na.rm = TRUE), .groups = "drop") %>%
+  left_join(select(airlines, carrier, name), by = "carrier")
+
+print("Avg arrival delays by route/airline:")
+route_airlines
+```
+
+```{r}
+#| echo: false
+#============Part 6.3===============
+
+#Finding best and worst airline performance per route they take
+route_perf <- route_airlines %>%
+  group_by(origin, dest) %>%
+  summarise(
+    best_carrier  = carrier[which.min(avg_arr_delay)],
+    worst_carrier = carrier[which.max(avg_arr_delay)],
+    best_delay  = min(avg_arr_delay),
+    worst_delay = max(avg_arr_delay),
+    diff = worst_delay - best_delay,
+    .groups = "drop"
+  )
+print("Best/worst per route:")
+route_perf %>% select(origin, dest, best_carrier, worst_carrier, diff)
+
+```
+
+```{r}
+#| echo: false
+#============Part 6.4===============
+
+#Routes with greatest performance
+worst_spread_route <- route_perf %>% slice_max(diff, n = 1)
+
+top_route_carriers <- flights %>%
+  filter(origin == worst_spread_route$origin[1],
+         dest   == worst_spread_route$dest[1]) %>%
+  left_join(airlines, by = "carrier") %>%
+  group_by(carrier, name) %>%
+  summarise(
+    n_flights = n(),
+    avg_arr_delay = mean(arr_delay, na.rm = TRUE),
+    pct_cancelled = mean(is.na(arr_delay)) * 100,
+    avg_distance = mean(distance, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(avg_arr_delay))
+
+top_route_carriers
+
+```
+
+```{r}
+#| echo: false
+
+#========Part 6.5Diagnose reason for worst spread (dynamic for top route)=========
+top_route_carriers <- flights %>%
+  filter(
+    origin == worst_spread_route$origin[1],   # Use actual top route
+    dest == worst_spread_route$dest[1]
+  ) %>%
+  left_join(airlines, by = "carrier") %>%
+  group_by(carrier, name) %>%
+  summarise(
+    n_flights = n(),                    # Sample size matters!
+    avg_arr_delay = mean(arr_delay, na.rm = TRUE),
+    pct_cancelled = mean(is.na(arr_delay)) * 100,  # Cancellation proxy
+    avg_distance = mean(distance, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(avg_arr_delay))           # Worst performers first
+
+print("Why the difference? Detailed breakdown:")
+top_route_carriers
+
+```
+
+## Part 6.6:
+The difference between the best and worst airlines on the same route is usually primarily caused by variations in operational efficiency. Worst-performing airlines show a significantly higher average arrival delay. In addition, the worst performers exhibit a higher cancellation rate, which suggests scheduling or reliability issues. Overall, the large spread in performance is mainly explained by differences in delay behaviour and flight reliability rather than route characteristics, since all airlines operate on the same origin–destination pair.

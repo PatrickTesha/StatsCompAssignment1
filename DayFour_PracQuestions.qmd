@@ -1,0 +1,59 @@
+---
+title: "Day Four Questions"
+author: "Patrick Tesha(TSHPAT016)"
+---
+## Question 4
+```{r}
+# Define x values
+x <- seq(-2, 2, length.out = 2000)
+
+# Define the function
+y <- sin(x)
+
+# Plot
+plot(x, y,
+     type = "l", col = 'red',
+     main = "Plot of f(x) = sin(x)",
+     xlab = "x",
+     ylab = "sin(x)")
+```
+
+
+
+```{r}
+#| echo: false
+
+set.seed(1) 
+n <- 1000
+x <- sort(rt(n, df = 1))   # t(1) sample (sorted)
+
+#Generate random values from a normal distribution
+
+z <- sort(rnorm(2000))                     
+
+idx <- round(((1:n) - 0.5)/n * length(z)) 
+
+# positions
+zq <- z[idx]
+
+# --- 95% envelope from Normal simulation ---
+B <- 2
+sim <- replicate(B, sort(rnorm(n)))          
+
+# sorted normal samples
+
+low <- apply(sim, 1, quantile, 0.025)
+up  <- apply(sim, 1, quantile, 0.975)
+
+
+plot(zq, x, pch = 16, cex = 0.5,
+     xlab = "Normal quantiles (simulated)",
+     ylab = "t(1) sample quantiles")
+abline(0, 1, col = "red", lwd = 2)
+lines(zq, low, col = "blue", lwd = 2)
+lines(zq, up,  col = "blue", lwd = 2)
+
+```
+
+
+

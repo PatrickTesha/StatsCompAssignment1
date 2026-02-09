@@ -1,0 +1,87 @@
+---
+title: "Practical Day 1"
+author: "Patrick Tesha(TSHPAT016)"
+---
+
+## Question 1
+
+```{r}
+#------Practical 1------
+#Question 1
+data_1 <- airquality
+
+#Checking which rows have missing values in the data set
+
+data_1 <-  airquality
+
+#Creating an empty vector to store the rows with missing values
+
+naRows <- c()
+
+for (r in 1:nrow(data_1)){
+  for (col in 1:ncol(data_1)){
+    if (is.na(data_1[r, col])){
+      naRows <- c(naRows, r)
+      break
+    }
+  }
+}
+```
+
+The following rows contain missing values from the air quality data set;
+
+```{r}
+#| echo: false
+
+chunks <- split(naRows, ceiling(seq_along(naRows)/10))
+
+for (i in seq_along(chunks)) {
+  cat(paste(chunks[[i]], collapse = ", "), "\n")
+}
+
+```
+
+## Question 2
+
+The mean, minimum value, maximum value and standard deviation for each Temperature level is:
+
+```{r}
+#Question 2
+#Finding statistical measures for each Temperature level
+min(data_1$Temp); max(data_1$Temp); mean(data_1$Temp); sd(data_1$Temp)
+```
+
+Since some Ozone levels contain missing data, I chose to remove the rows with missing values to be able to compute the mean, minimum, maximum and standard deviation of the remaining values in the dataset.
+
+```{r}
+#Removing rows which contain missing values.
+data_clean <- data_1[-naRows, ]
+head(data_clean)
+min(data_clean$Ozone); max(data_clean$Ozone); mean(data_clean$Ozone); sd(data_clean$Ozone)
+```
+
+## Question 3
+
+```{r}
+working_data <- cars
+
+y_dep <- working_data$dist
+speed <- working_data$speed
+
+#Creating a design matrix
+x_ind <- cbind(1, speed)
+
+beta_estimates <- solve(t(x_ind) %*% x_ind) %*% t(x_ind) %*% y_dep
+```
+
+The $\beta$ estimates are;
+
+```{r}
+#| echo: false
+print(beta_estimates)
+```
+
+```{r}
+model_fit <- lm(dist ~ speed, data = cars)
+summary(model_fit)
+```
